@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIMBUS COMPANY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #050202;
+    --blood: #4C0705;
+    --gold: #BE8E0B;
+    --gold-light: #d4a82a;
+    --red-accent: #8B0000;
+    --text-main: #e8dcc8;
+    --text-dim: #9e9080;
+  }
+
+  @font-face {
+    font-family: 'BebasNeue';
+    src: url('https://fonts.gstatic.com/s/bebasneue/v14/JTUSjIg69CK48gW7PXoo9WlhyyTh89Y.woff2') format('woff2');
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--text-main);
+    font-family: 'Noto Serif KR', 'Malgun Gothic', serif;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* ─── LOADING SCREEN ─── */
+  #loading {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--black);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: opacity 0.8s ease;
+  }
+  #loading .load-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2rem, 6vw, 5rem);
+    color: var(--gold);
+    letter-spacing: 0.3em;
+    text-shadow: 0 0 40px rgba(190,142,11,0.6);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  #loading .load-bar-wrap {
+    width: 260px; height: 2px;
+    background: rgba(190,142,11,0.2);
+    margin-top: 2rem;
+    overflow: hidden;
+  }
+  #loading .load-bar {
+    height: 100%;
+    background: var(--gold);
+    width: 0%;
+    animation: loadBar 2.2s ease forwards;
+  }
+  #loading .load-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.75rem;
+    color: var(--gold);
+    letter-spacing: 0.4em;
+    margin-top: 1rem;
+    opacity: 0.6;
+  }
+  @keyframes loadBar { 0%{width:0%} 80%{width:90%} 100%{width:100%} }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  #loading.hidden { opacity: 0; pointer-events: none; }
+
+  /* ─── NAVBAR ─── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(5,2,2,0.9);
+    border-bottom: 1px solid var(--gold);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center;
+    padding: 0 2rem; height: 56px;
+    gap: 2rem;
+  }
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    text-shadow: 0 0 12px rgba(190,142,11,0.5);
+    flex-shrink: 0;
+  }
+  .nav-links {
+    display: flex; gap: 1.8rem; list-style: none; margin-left: auto;
+  }
+  .nav-links a {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    text-decoration: none;
+    letter-spacing: 0.2em;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--gold); }
+
+  /* ─── HERO ─── */
+  #hero {
+    position: relative;
+    height: 100vh;
+    min-height: 600px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    overflow: hidden;
+    background: var(--black);
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 40%, rgba(76,7,5,0.45) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 20% 80%, rgba(190,142,11,0.08) 0%, transparent 60%),
+      var(--black);
+  }
+  .hero-scanlines {
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events: none;
+  }
+  .hero-noise {
+    position: absolute; inset: 0;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+  .cam-overlay {
+    position: absolute; top: 70px; right: 2rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.7rem;
+    color: rgba(190,142,11,0.6);
+    letter-spacing: 0.2em;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  }
+  .cam-overlay .rec { color: #cc2200; display: flex; align-items: center; gap: 6px; }
+  .cam-dot { width: 6px; height: 6px; background: #cc2200; border-radius: 50%; animation: blink 1s step-end infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  .hero-content {
+    position: relative; z-index: 2;
+    text-align: center;
+    animation: fadeInUp 1.2s ease 2.4s both;
+  }
+  .hero-eyebrow {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.6em;
+    color: var(--gold);
+    opacity: 0.8;
+    margin-bottom: 1.2rem;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3.5rem, 10vw, 9rem);
+    line-height: 0.9;
+    color: var(--gold);
+    text-shadow:
+      0 0 60px rgba(190,142,11,0.4),
+      0 0 120px rgba(190,142,11,0.2),
+      4px 4px 0px rgba(76,7,5,0.8);
+    letter-spacing: 0.05em;
+  }
+  .hero-subtitle {
+    margin-top: 1.2rem;
+    font-size: clamp(0.8rem, 1.5vw, 1rem);
+    color: var(--text-dim);
+    letter-spacing: 0.25em;
+    font-family: 'Bebas Neue', sans-serif;
+  }
+  .hero-warning {
+    margin-top: 2rem;
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid rgba(190,142,11,0.4);
+    padding: 0.5rem 1.2rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    background: rgba(190,142,11,0.06);
+  }
+  .hero-tagline {
+    position: absolute; bottom: 2rem; left: 0; right: 0;
+    text-align: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+    letter-spacing: 0.3em;
+    color: var(--text-dim);
+    animation: fadeInUp 1s ease 3s both;
+  }
+  .hero-tagline span { color: var(--gold); }
+  .scroll-indicator {
+    position: absolute; bottom: 5rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    animation: bounce 2s ease-in-out infinite;
+  }
+  .scroll-indicator span {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.4em;
+    color: var(--text-dim);
+  }
+  .scroll-arrow { width: 1px; height: 30px; background: linear-gradient(to bottom, var(--gold), transparent); }
+  @keyframes bounce { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(8px)} }
+  @keyframes fadeInUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ─── SECTION BASE ─── */
+  section { position: relative; overflow: hidden; }
+  .section-border {
+    position: absolute; top: 0; left: 10%; right: 10%;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--gold), transparent);
+  }
+
+  /* ─── VIDEO / TRAILER SECTION ─── */
+  #trailer {
+    background: #0a0404;
+    padding: 6rem 2rem;
+  }
+  .trailer-inner {
+    max-width: 960px; margin: 0 auto;
+    display: flex; flex-direction: column; align-items: center; gap: 2.5rem;
+  }
+  .section-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.6em;
+    color: var(--gold);
+    opacity: 0.7;
+  }
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    color: var(--text-main);
+    letter-spacing: 0.1em;
+    text-align: center;
+  }
+  .section-title em { color: var(--gold); font-style: normal; }
+  .video-frame {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: #1a0d0d;
+    border: 1px solid rgba(190,142,11,0.3);
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .video-frame::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(135deg, rgba(76,7,5,0.3) 0%, transparent 50%),
+      repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.1) 3px, rgba(0,0,0,0.1) 4px);
+  }
+  .video-placeholder {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 0.4em;
+    color: var(--gold);
+    opacity: 0.5;
+    z-index: 1;
+    text-align: center;
+  }
+  .play-btn {
+    position: absolute;
+    width: 70px; height: 70px;
+    border: 2px solid var(--gold);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; z-index: 2;
+    transition: all 0.3s;
+    background: rgba(190,142,11,0.1);
+  }
+  .play-btn:hover { background: rgba(190,142,11,0.3); transform: scale(1.1); }
+  .play-btn::after {
+    content: '';
+    border-left: 22px solid var(--gold);
+    border-top: 13px solid transparent;
+    border-bottom: 13px solid transparent;
+    margin-left: 5px;
+  }
+  .divider-line {
+    width: 80px; height: 1px;
+    background: var(--gold);
+    opacity: 0.5;
+    margin: 0 auto;
+  }
+
+  /* ─── CHARACTERS CAROUSEL ─── */
+  #characters {
+    background: #06090f;
+    padding: 6rem 2rem;
+  }
+  .characters-inner { max-width: 1100px; margin: 0 auto; }
+  .char-header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    margin-bottom: 3rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid rgba(190,142,11,0.2);
+  }
+  .char-header-left { display: flex; flex-direction: column; gap: 0.5rem; }
+  .char-nav { display: flex; gap: 1rem; }
+  .char-btn {
+    width: 44px; height: 44px;
+    border: 1px solid rgba(190,142,11,0.4);
+    background: transparent;
+    color: var(--gold);
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Bebas Neue', sans-serif;
+  }
+  .char-btn:hover { background: rgba(190,142,11,0.15); border-color: var(--gold); }
+
+  .char-carousel {
+    display: flex; gap: 1.5rem;
+    overflow: hidden;
+  }
+  .char-card {
+    flex: 0 0 calc(25% - 1.1rem);
+    background: #0d0809;
+    border: 1px solid rgba(190,142,11,0.15);
+    padding: 1.5rem;
+    transition: all 0.3s;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .char-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--blood);
+    transform: scaleX(0); transform-origin: left;
+    transition: transform 0.3s;
+  }
+  .char-card:hover { border-color: rgba(190,142,11,0.5); transform: translateY(-4px); }
+  .char-card:hover::before { transform: scaleX(1); }
+  .char-img {
+    width: 100%;
+    aspect-ratio: 3/4;
+    background: linear-gradient(135deg, #1a0d0d, #0d0d1a);
+    margin-bottom: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem;
+    border: 1px solid rgba(190,142,11,0.1);
+    position: relative;
+    overflow: hidden;
+  }
+  .char-img::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(to bottom, transparent 60%, rgba(5,2,2,0.8));
+  }
+  .char-number {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    opacity: 0.5;
+  }
+  .char-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    color: var(--text-main);
+    letter-spacing: 0.08em;
+    margin: 0.3rem 0;
+  }
+  .char-origin {
+    font-size: 0.72rem;
+    color: var(--blood);
+    letter-spacing: 0.1em;
+    color: #a05030;
+  }
+  .char-book {
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgba(190,142,11,0.1);
+    font-style: italic;
+  }
+  .carousel-dots {
+    display: flex; gap: 8px; justify-content: center;
+    margin-top: 2rem;
+  }
+  .dot {
+    width: 20px; height: 2px;
+    background: rgba(190,142,11,0.3);
+    transition: all 0.2s; cursor: pointer;
+  }
+  .dot.active { background: var(--gold); width: 40px; }
+
+  /* ─── STORY SECTION ─── */
+  #story {
+    background: #080b06;
+    padding: 6rem 2rem;
+  }
+  .story-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 5rem; align-items: center;
+  }
+  .story-img-col { position: relative; }
+  .story-img {
+    width: 100%;
+    aspect-ratio: 3/4;
+    background: linear-gradient(135deg, #0d1a0d, #1a0d0d);
+    border: 1px solid rgba(190,142,11,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .story-img::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse at center, rgba(76,7,5,0.3), transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.07) 3px, rgba(0,0,0,0.07) 4px);
+  }
+  .story-accent {
+    position: absolute;
+    top: -1rem; right: -1rem;
+    width: 120px; height: 120px;
+    border: 1px solid rgba(190,142,11,0.3);
+    z-index: -1;
+  }
+  .story-text-col { display: flex; flex-direction: column; gap: 1.5rem; }
+  .story-text-col p {
+    font-size: 0.9rem;
+    line-height: 1.9;
+    color: var(--text-dim);
+    word-break: keep-all;
+  }
+  .story-text-col p strong { color: var(--text-main); }
+  .story-stats {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 1rem; margin-top: 1rem;
+  }
+  .stat-item {
+    border: 1px solid rgba(190,142,11,0.15);
+    padding: 1rem;
+    background: rgba(190,142,11,0.03);
+  }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    color: var(--gold);
+    letter-spacing: 0.05em;
+  }
+  .stat-label {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    margin-top: 0.2rem;
+  }
+
+  /* ─── DUNGEON / GAMEPLAY ─── */
+  #gameplay {
+    background: #07050a;
+    padding: 6rem 2rem;
+  }
+  .gameplay-inner { max-width: 1100px; margin: 0 auto; }
+  .gameplay-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-top: 3rem;
+  }
+  .gameplay-card {
+    background: #0d0b12;
+    border: 1px solid rgba(190,142,11,0.12);
+    padding: 2rem 1.5rem;
+    position: relative; overflow: hidden;
+    transition: all 0.3s;
+  }
+  .gameplay-card:hover { border-color: rgba(190,142,11,0.4); }
+  .gameplay-card::before {
+    content: '';
+    position: absolute; top: 0; right: 0;
+    width: 60px; height: 60px;
+    background: var(--blood);
+    opacity: 0.08;
+    clip-path: polygon(100% 0, 0 0, 100% 100%);
+  }
+  .gameplay-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3rem;
+    color: rgba(190,142,11,0.15);
+    line-height: 1;
+    position: absolute; top: 1rem; right: 1.5rem;
+  }
+  .gameplay-icon { font-size: 1.8rem; margin-bottom: 1rem; }
+  .gameplay-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    color: var(--text-main);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.8rem;
+  }
+  .gameplay-desc {
+    font-size: 0.82rem;
+    line-height: 1.8;
+    color: var(--text-dim);
+  }
+
+  /* ─── CTA / DOWNLOAD ─── */
+  #download {
+    background: #060203;
+    padding: 7rem 2rem;
+    text-align: center;
+    position: relative;
+  }
+  #download::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 70% 50% at 50% 50%, rgba(76,7,5,0.35), transparent);
+  }
+  .cta-inner { position: relative; z-index: 1; }
+  .cta-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 7vw, 6rem);
+    color: var(--text-main);
+    letter-spacing: 0.08em;
+    line-height: 1.1;
+    margin-bottom: 1rem;
+  }
+  .cta-title em { color: var(--gold); font-style: normal; display: block; }
+  .cta-subtitle {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    margin-bottom: 3rem;
+    font-family: 'Bebas Neue', sans-serif;
+  }
+  .cta-buttons { display: flex; gap: 1.2rem; justify-content: center; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--gold);
+    color: var(--black);
+    border: none;
+    padding: 1rem 2.5rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 0.3em;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(190,142,11,0.3); }
+  .btn-secondary {
+    background: transparent;
+    color: var(--gold);
+    border: 1px solid var(--gold);
+    padding: 1rem 2.5rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 0.3em;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn-secondary:hover { background: rgba(190,142,11,0.1); transform: translateY(-2px); }
+
+  /* ─── FOOTER ─── */
+  footer {
+    background: var(--black);
+    border-top: 1px solid rgba(190,142,11,0.2);
+    padding: 2.5rem 2rem;
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 1rem;
+  }
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    letter-spacing: 0.15em;
+    opacity: 0.7;
+  }
+  .footer-copy {
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    letter-spacing: 0.15em;
+  }
+  .footer-links { display: flex; gap: 1.5rem; }
+  .footer-links a {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    text-decoration: none;
+    letter-spacing: 0.2em;
+    transition: color 0.2s;
+  }
+  .footer-links a:hover { color: var(--gold); }
+
+  /* ─── SCROLL REVEAL ─── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 768px) {
+    .story-inner { grid-template-columns: 1fr; gap: 2rem; }
+    .gameplay-grid { grid-template-columns: 1fr; }
+    .char-card { flex: 0 0 calc(50% - 0.75rem); }
+    .char-header { flex-direction: column; align-items: flex-start; gap: 1rem; }
+    footer { flex-direction: column; text-align: center; }
+    .footer-links { justify-content: center; }
+  }
+  @media (max-width: 480px) {
+    .char-card { flex: 0 0 80%; }
+    nav { padding: 0 1rem; gap: 1rem; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading">
+  <div class="load-logo">LIMBUS COMPANY</div>
+  <div class="load-bar-wrap"><div class="load-bar"></div></div>
+  <div class="load-text">신임 관리자님, 접속 중입니다...</div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">LIMBUS COMPANY</div>
+  <ul class="nav-links">
+    <li><a href="#trailer">TOP</a></li>
+    <li><a href="#characters">CHARACTERS</a></li>
+    <li><a href="#story">STORY</a></li>
+    <li><a href="#gameplay">GAMESYSTEM</a></li>
+    <li><a href="#download">DOWNLOAD</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-scanlines"></div>
+  <div class="hero-noise"></div>
+  <div class="cam-overlay">
+    <div class="rec"><div class="cam-dot"></div> REC</div>
+    <div>CAM 1</div>
+  </div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">PROJECT MOON PRESENTS</div>
+    <h1 class="hero-title">LIMBUS<br>COMPANY</h1>
+    <div class="hero-subtitle">신임 관리자가 업무 전에 정독하여야 할&nbsp;&nbsp;|&nbsp;&nbsp;간결한 안내 자료</div>
+    <div class="hero-warning">⚠ WARNING &nbsp;— &nbsp;접속 전 안내문 필독</div>
+  </div>
+  <div class="scroll-indicator">
+    <span>SCROLL</span>
+    <div class="scroll-arrow"></div>
+  </div>
+  <div class="hero-tagline"><span>FACE THE DEN,</span> &nbsp;SAVE THE DAWN</div>
+</section>
+
+<!-- TRAILER -->
+<section id="trailer">
+  <div class="section-border"></div>
+  <div class="trailer-inner reveal">
+    <div class="section-label">▶ OFFICIAL TRAILER</div>
+    <h2 class="section-title">LC-B-13 <em>수감자 사용 설명서</em></h2>
+    <div class="video-frame">
+      <div class="play-btn" title="트레일러 재생"></div>
+      <div class="video-placeholder">OFFICIAL TRAILER<br><span style="font-size:0.7rem;letter-spacing:0.2em">림버스 컴퍼니</span></div>
+    </div>
+    <div class="divider-line"></div>
+    <p style="font-size:0.85rem;color:var(--text-dim);text-align:center;letter-spacing:0.1em;max-width:600px;line-height:1.8;">
+      12명의 죄수들을 이끌고 도시를 누비는 버스.<br>
+      지옥의 끝으로 향하는 단선, 지하감옥.
+    </p>
+  </div>
+</section>
+
+<!-- CHARACTERS -->
+<section id="characters">
+  <div class="section-border"></div>
+  <div class="characters-inner">
+    <div class="char-header reveal">
+      <div class="char-header-left">
+        <div class="section-label">◈ SINNERS</div>
+        <h2 class="section-title" style="text-align:left">12인의 <em>죄수들</em></h2>
+      </div>
+      <div class="char-nav">
+        <button class="char-btn" id="prevBtn">&#60;</button>
+        <button class="char-btn" id="nextBtn">&#62;</button>
+      </div>
+    </div>
+    <div class="char-carousel" id="carousel">
+      <div class="char-card">
+        <div class="char-img">🌸</div>
+        <div class="char-number">SINNER-01</div>
+        <div class="char-name">이상(李箱)</div>
+        <div class="char-origin">관리자 / EGO 탑승자</div>
+        <div class="char-book">📖 원작: 이상 문학 — 날개</div>
+      </div>
+      <div class="char-card">
+        <div class="char-img">⚔️</div>
+        <div class="char-number">SINNER-02</div>
+        <div class="char-name">파우스트</div>
+        <div class="char-origin">수석 참모 / 검사</div>
+        <div class="char-book">📖 원작: 괴테 — 파우스트</div>
+      </div>
+      <div class="char-card">
+        <div class="char-img">🔥</div>
+        <div class="char-number">SINNER-03</div>
+        <div class="char-name">돈키호테</div>
+        <div class="char-origin">기사 / 창 전투</div>
+        <div class="char-book">📖 원작: 세르반테스 — 돈키호테</div>
+      </div>
+      <div class="char-card">
+        <div class="char-img">🌊</div>
+        <div class="char-number">SINNER-04</div>
+        <div class="char-name">료슈</div>
+        <div class="char-origin">낚시꾼 / 공격형</div>
+        <div class="char-book">📖 원작: 손자병법</div>
+      </div>
+      <div class="char-card">
+        <div class="char-img">🎭</div>
+        <div class="char-number">SINNER-05</div>
+        <div class="char-name">뫼르소</div>
+        <div class="char-origin">이방인 / 총기 전투</div>
+        <div class="char-book">📖 원작: 카뮈 — 이방인</div>
+      </div>
+      <div class="char-card">
+        <div class="char-img">🌙</div>
+        <div class="char-number">SINNER-06</div>
+        <div class="char-name">홍루</div>
+        <div class="char-origin">총 전투 / 방어형</div>
+        <div class="char-book">📖 원작: 홍루몽</div>
+      </div>
+      <div class="char-card">
+        <div class="char-img">🗡️</div>
+        <div class="char-number">SINNER-07</div>
+        <div class="char-name">히스클리프</div>
+        <div class="char-origin">복수자 / 근접 전투</div>
+        <div class="char-book">📖 원작: 에밀리 브론테 — 폭풍의 언덕</div>
+      </div>
+      <div class="char-card">
+        <div class="char-img">🎸</div>
+        <div class="char-number">SINNER-08</div>
+        <div class="char-name">이스마엘</div>
+        <div class="char-origin">선원 / 근력형</div>
+        <div class="char-book">📖 원작: 허먼 멜빌 — 모비딕</div>
+      </div>
+    </div>
+    <div class="carousel-dots" id="dots">
+      <div class="dot active"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+  </div>
+</section>
+
+<!-- STORY -->
+<section id="story">
+  <div class="section-border"></div>
+  <div class="story-inner">
+    <div class="story-img-col reveal">
+      <div class="story-img">🚌</div>
+      <div class="story-accent"></div>
+    </div>
+    <div class="story-text-col reveal">
+      <div class="section-label">◈ STORY</div>
+      <h2 class="section-title" style="text-align:left">12명의 죄수들을<br>이끌고 <em>도시를 누비는 버스</em></h2>
+      <p>
+        <strong>림버스 컴퍼니(Limbus Company)</strong>는 Project Moon이 제작한
+        턴제 RPG 모바일·PC 게임입니다. 거대한 도시를 배경으로,
+        신임 관리자인 당신은 12명의 수감자들을 이끌고
+        죽은 이상(李箱)의 기억 속에 잠들어 있는 '황금가지'를 찾아 나섭니다.
+      </p>
+      <p>
+        각 캐릭터는 세계 문학 속 실존 인물에서 영감을 받아 탄생했습니다.
+        <strong>파우스트, 돈키호테, 히스클리프</strong>…
+        그들이 책 속에서 걸었던 이야기가 도시라는 새로운 무대 위에서
+        다시 펼쳐집니다.
+      </p>
+      <div class="story-stats">
+        <div class="stat-item">
+          <div class="stat-num">12</div>
+          <div class="stat-label">죄수들</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">108</div>
+          <div class="stat-label">아이디 (ID)</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">∞</div>
+          <div class="stat-label">EGO 슬롯</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">6</div>
+          <div class="stat-label">메인 챕터</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GAMEPLAY -->
+<section id="gameplay">
+  <div class="section-border"></div>
+  <div class="gameplay-inner">
+    <div class="reveal" style="text-align:center">
+      <div class="section-label">◈ GAMESYSTEM</div>
+      <h2 class="section-title">게임 <em>시스템</em></h2>
+    </div>
+    <div class="gameplay-grid">
+      <div class="gameplay-card reveal">
+        <div class="gameplay-num">01</div>
+        <div class="gameplay-icon">⚔️</div>
+        <div class="gameplay-name">CLASH SYSTEM</div>
+        <div class="gameplay-desc">스킬과 스킬이 충돌하는 클래시 시스템. 적의 공격을 막고 더 강한 스킬로 상대를 제압하세요. 전략적 판단이 생사를 가릅니다.</div>
+      </div>
+      <div class="gameplay-card reveal">
+        <div class="gameplay-num">02</div>
+        <div class="gameplay-icon">🧠</div>
+        <div class="gameplay-name">EGO SYSTEM</div>
+        <div class="gameplay-desc">캐릭터 고유의 EGO를 발동시켜 전세를 뒤집어라. 강렬한 연출과 함께 터지는 EGO는 이 게임만의 압도적인 순간입니다.</div>
+      </div>
+      <div class="gameplay-card reveal">
+        <div class="gameplay-num">03</div>
+        <div class="gameplay-icon">🗺️</div>
+        <div class="gameplay-name">DUNGEON</div>
+        <div class="gameplay-desc">복잡하게 뻗어있는 단선 지하감옥. 선택에 따라 달라지는 루트와 보상. 죽을 고비를 넘겨야만 황금가지에 다가설 수 있습니다.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DOWNLOAD / CTA -->
+<section id="download">
+  <div class="cta-inner reveal">
+    <p class="cta-subtitle">— PROJECT MOON —</p>
+    <h2 class="cta-title">그럼 행운을 빕니다.<em>관리자님.</em></h2>
+    <p class="cta-subtitle" style="margin-bottom:2.5rem">지금 바로 시작하세요</p>
+    <div class="cta-buttons">
+      <a href="https://limbuscompany.kr/" target="_blank" class="btn-primary">공식 사이트 방문</a>
+      <a href="https://store.steampowered.com/app/1973530" target="_blank" class="btn-secondary">STEAM 다운로드</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">LIMBUS COMPANY</div>
+  <div class="footer-copy">Copyright © 2023 — PROJECT MOON. All Rights Reserved.</div>
+  <div class="footer-links">
+    <a href="#">개인정보처리방침</a>
+    <a href="#">이용약관</a>
+    <a href="#">고객지원</a>
+  </div>
+</footer>
+
+<script>
+// Loading
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loading').classList.add('hidden');
+    setTimeout(() => document.getElementById('loading').remove(), 800);
+  }, 2400);
+});
+
+// Scroll Reveal
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), 100);
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// Carousel
+const carousel = document.getElementById('carousel');
+const cards = carousel.querySelectorAll('.char-card');
+const dots = document.querySelectorAll('.dot');
+let current = 0;
+const perPage = () => window.innerWidth <= 480 ? 1 : window.innerWidth <= 768 ? 2 : 4;
+
+function updateCarousel() {
+  const pp = perPage();
+  const maxPage = Math.ceil(cards.length / pp) - 1;
+  current = Math.max(0, Math.min(current, maxPage));
+  const offset = current * pp;
+  carousel.style.transform = `translateX(calc(-${offset} * (100% / ${pp} + 1.5rem / ${pp} * (${pp}-1) / ${pp})))`;
+  dots.forEach((d,i) => d.classList.toggle('active', i === current));
+}
+
+document.getElementById('nextBtn').addEventListener('click', () => { current++; updateCarousel(); });
+document.getElementById('prevBtn').addEventListener('click', () => { current--; updateCarousel(); });
+dots.forEach((d,i) => d.addEventListener('click', () => { current = i; updateCarousel(); }));
+carousel.style.transition = 'transform 0.5s cubic-bezier(0.4,0,0.2,1)';
+</script>
+</body>
+</html>
